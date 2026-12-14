@@ -53,7 +53,10 @@ main{overflow-x:hidden}
 .btn.ghost:disabled{background:#111;color:#444}
 .btn.small{height:44px;font-size:12px}
 .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.row-back{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+/* Random tab: workout centered in the space between the top and the tab bar */
+#view-random:not([hidden]){display:flex;flex-direction:column;justify-content:center;
+  min-height:calc(100vh - env(safe-area-inset-top) - 102px - env(safe-area-inset-bottom));
+  min-height:calc(100dvh - env(safe-area-inset-top) - 102px - env(safe-area-inset-bottom))}
 .icon-btn{background:none;border:1px solid var(--line);color:var(--cream);font-size:10px;letter-spacing:.16em;padding:7px 9px;margin-left:6px}
 .icon-btn:active{border-color:var(--red)}
 .empty-note{color:var(--muted);font-size:13px;text-align:center;padding:8px 0}
@@ -164,10 +167,6 @@ main{overflow-x:hidden}
     <section class="view" id="view-random">
       <div class="stage" id="stage">
         <div class="card wcard" id="wcard"></div>
-      </div>
-      <div class="row-back">
-        <button class="btn chamfer ghost" id="backBtn">&lsaquo; Back</button>
-        <button class="btn chamfer" id="newBtn">New Workout</button>
       </div>
       <button class="btn chamfer ghost" id="logRandomBtn">Log Completion</button>
       <div class="hint" id="hint"></div>
@@ -470,14 +469,12 @@ function renderRandom(){
   const w = byId(currentId());
   if (!w){
     $('wcard').innerHTML = `<div class="wc-body"><div class="empty-note">No workouts yet. Add one on the Add tab.</div></div>`;
-    $('backBtn').disabled = true; $('newBtn').disabled = true; $('logRandomBtn').disabled = true; $('hint').textContent = '';
+    $('logRandomBtn').disabled = true; $('hint').textContent = '';
     return;
   }
   $('wcard').innerHTML =
     `<div class="wc-head"><div class="wc-num">Workout ${w.num}</div>${starBtn(w)}</div>${FAN}` +
     `<div class="wc-body">${bodyHTML(w.text)}</div>` + metaHTML(w.id, 'wc-meta');
-  $('backBtn').disabled = pos <= 0;
-  $('newBtn').disabled = data.workouts.length < 2;
   $('logRandomBtn').disabled = false;
   const left = data.bag.filter(id => byId(id)).length;
   $('hint').textContent = data.workouts.length < 2 ? '' :
@@ -487,12 +484,6 @@ function goNext(){
   if (data.workouts.length < 2) return false;
   if (pos < hist.length - 1) pos++;
   else { hist.push(draw(currentId())); pos = hist.length - 1; }
-  return true;
-}
-function goNew(){
-  if (data.workouts.length < 2) return false;
-  hist = hist.slice(0, pos + 1);
-  hist.push(draw(currentId())); pos = hist.length - 1;
   return true;
 }
 function goBack(){ if (pos <= 0) return false; pos--; return true; }
@@ -520,8 +511,6 @@ function flip(dir, step){
     inn.onfinish = () => { animating = false; };
   };
 }
-$('newBtn').onclick = () => flip(1, goNew);
-$('backBtn').onclick = () => flip(-1, goBack);
 $('logRandomBtn').onclick = () => { const id = currentId(); if (id) openLog(id); };
 
 /* ---------- Star (anywhere) ---------- */

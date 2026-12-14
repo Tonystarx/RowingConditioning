@@ -1,4 +1,4 @@
-const CACHE = 'rowing-v2';
+const CACHE = 'rowing-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
