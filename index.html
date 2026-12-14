@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Row">
+<meta name="theme-color" content="#000000">
+<title>Rowing Conditioning</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#070707; --panel:#121212; --panel2:#1a1a1a; --line:#2b2b2b;
+  --red:#D40000; --red-hi:#ff2a1f; --red-dk:#5c0000; --red-faint:#260707;
+  --cream:#f3ecdc; --muted:#8f887c;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--cream);
+  font-family:"Futura","Avenir Next","Century Gothic","Trebuchet MS",sans-serif;}
+body{min-height:100vh;
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(212,0,0,.18), transparent 55%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.012) 0 1px, transparent 1px 22px),
+    var(--bg);}
+button{font:inherit;cursor:pointer}
+main{overflow-x:hidden}
+#app{max-width:520px;margin:0 auto;
+  padding:calc(env(safe-area-inset-top) + 16px) 14px calc(86px + env(safe-area-inset-bottom));}
+
+/* Deco section rule */
+.rule{display:flex;align-items:center;gap:10px;color:var(--red);font-size:11px;letter-spacing:.32em;
+  text-transform:uppercase;margin:22px 0 10px}
+.rule::before,.rule::after{content:"";flex:1;height:4px;border-top:1px solid var(--red);border-bottom:1px solid rgba(212,0,0,.4)}
+
+/* Cards */
+.card{position:relative;background:linear-gradient(180deg,#151515,#0d0d0d);border:1px solid #3a0a0a;padding:16px;margin-bottom:12px}
+.card::before,.card::after{content:"";position:absolute;width:14px;height:14px;border:2px solid var(--red);pointer-events:none}
+.card::before{top:-1px;left:-1px;border-right:none;border-bottom:none}
+.card::after{bottom:-1px;right:-1px;border-left:none;border-top:none}
+.chamfer{clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+
+/* Buttons */
+.btn{display:block;width:100%;height:54px;border:none;background:var(--red);color:#fff;font-size:14px;
+  letter-spacing:.35em;text-transform:uppercase;margin-top:10px;touch-action:manipulation}
+.btn:active{background:var(--red-hi)}
+.btn:disabled{background:#2c0909;color:#6d5050}
+.btn.ghost{background:var(--panel2);color:var(--cream)}
+.btn.ghost:active{background:var(--red-dk)}
+.btn.ghost:disabled{background:#111;color:#444}
+.btn.small{height:44px;font-size:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row-back{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.icon-btn{background:none;border:1px solid var(--line);color:var(--cream);font-size:10px;letter-spacing:.16em;padding:7px 9px;margin-left:6px}
+.icon-btn:active{border-color:var(--red)}
+.empty-note{color:var(--muted);font-size:13px;text-align:center;padding:8px 0}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+
+/* Star */
+.star{background:none;border:none;padding:6px;line-height:0;color:var(--muted);touch-action:manipulation}
+.star svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}
+.star.on{color:var(--red-hi)}
+.star.on svg{fill:var(--red-hi)}
+
+/* Random workout card */
+.stage{position:relative;touch-action:pan-y}
+.wcard{padding:22px 18px 18px;min-height:340px;display:flex;flex-direction:column;will-change:transform}
+.wc-head{display:flex;align-items:center;justify-content:center;position:relative;margin-bottom:6px}
+.wc-num{font-size:12px;letter-spacing:.42em;color:var(--red);text-transform:uppercase;text-align:center;padding-left:.42em}
+.wc-head .star{position:absolute;right:-8px;top:50%;transform:translateY(-50%)}
+.wc-fan{display:block;margin:0 auto 14px;width:120px;height:18px}
+.wc-fan line{stroke:var(--red);stroke-width:1.2}
+.wc-body{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:7px;padding:4px 0 10px}
+.ln-work{font-size:24px;font-weight:700;letter-spacing:.04em;line-height:1.2}
+.ln-rest{font-size:12px;letter-spacing:.26em;text-transform:uppercase;color:var(--muted)}
+.ln-rep{font-size:15px;letter-spacing:.3em;text-transform:uppercase;color:var(--red-hi);font-weight:700;margin-top:4px}
+.ln-note{font-size:13px;font-style:italic;color:var(--muted);margin-top:6px;line-height:1.4}
+.ln-inline-rest{display:block;font-size:11px;font-weight:400;letter-spacing:.26em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.wc-meta{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.wc-meta>div{text-align:center}
+.wc-meta>div+div{border-left:1px solid var(--line)}
+.m-label{font-size:8px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+.m-val{font-size:15px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.hint{font-size:10px;letter-spacing:.2em;color:var(--muted);text-align:center;text-transform:uppercase;margin-top:12px}
+
+/* All list */
+.seg{display:flex;border:1px solid var(--red);margin-bottom:12px}
+.seg button{flex:1;background:none;border:none;color:var(--cream);font-size:11px;letter-spacing:.2em;padding:9px 0;text-transform:uppercase}
+.seg button.on{background:var(--red);color:#fff}
+.wlist{padding:4px 12px}
+.wrow{display:flex;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);position:relative}
+.wrow:last-child{border-bottom:none}
+.wrow.dragging{z-index:5;background:#1c0b0b;box-shadow:0 6px 18px rgba(0,0,0,.6);border-bottom-color:transparent}
+.handle{flex:0 0 auto;width:30px;height:40px;display:flex;align-items:center;justify-content:center;touch-action:none;color:var(--muted);cursor:grab}
+.handle svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6}
+.wrow-main{flex:1;min-width:0;background:none;border:none;color:var(--cream);text-align:left;padding:0}
+.wrow-num{font-size:10px;letter-spacing:.3em;color:var(--red);text-transform:uppercase}
+.wrow-sum{font-size:14px;margin-top:3px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.wrow-meta{font-size:11px;color:var(--muted);margin-top:3px;letter-spacing:.04em}
+
+/* Forms */
+.textarea{width:100%;min-height:220px;background:var(--panel2);border:1px solid var(--line);color:var(--cream);
+  font:inherit;font-size:16px;line-height:1.5;padding:12px;border-radius:0;resize:vertical}
+.textarea:focus{outline:none;border-color:var(--red)}
+.field{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);gap:12px}
+.field label{font-size:11px;letter-spacing:.24em;text-transform:uppercase}
+.field input{width:150px;background:var(--panel2);border:1px solid var(--line);color:var(--cream);
+  font:inherit;font-size:17px;padding:8px 10px;text-align:right;border-radius:0;-webkit-appearance:none;appearance:none;min-height:40px}
+.field input:focus{outline:none;border-color:var(--red)}
+.field input::placeholder{color:#4a4a4a}
+
+/* History */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--red);padding:12px}
+.tile-label{font-size:9px;letter-spacing:.26em;color:var(--muted);text-transform:uppercase}
+.tile-val{font-size:28px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile-sub{font-size:11px;color:var(--muted);margin-top:3px;min-height:14px}
+.hrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:none;border-right:none;border-top:none;color:var(--cream);text-align:left}
+.hrow:last-child{border-bottom:none}
+.h-date{flex:0 0 66px;font-size:10px;letter-spacing:.16em;color:var(--muted);text-transform:uppercase;line-height:1.5}
+.h-main{flex:1;min-width:0}
+.h-res{font-size:15px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.h-res.none{font-weight:400;color:var(--muted);font-size:13px}
+
+/* Detail modal content */
+.d-body{text-align:center;display:flex;flex-direction:column;gap:6px;padding:8px 0 12px}
+.d-body .ln-work{font-size:19px}
+.d-stats{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:4px}
+.d-stats>div{text-align:center}
+.d-stats>div+div{border-left:1px solid var(--line)}
+
+/* Tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;z-index:40;
+  background:rgba(7,7,7,.96);border-top:1px solid var(--red);padding-bottom:env(safe-area-inset-bottom);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.tabbar-inner{display:flex;width:100%;max-width:520px}
+.tab{flex:1;background:none;border:none;color:var(--muted);font-size:9px;letter-spacing:.22em;text-transform:uppercase;
+  padding:10px 0 9px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}
+.tab.on{color:var(--cream)}
+.tab.on svg{stroke:var(--red-hi)}
+
+/* Modal + toast */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal[hidden]{display:none}
+.modal-card{width:100%;max-width:400px;max-height:calc(100vh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal-title{font-size:13px;letter-spacing:.3em;text-transform:uppercase;margin-bottom:4px}
+.modal-sub{font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.45}
+.modal-head{display:flex;align-items:center;justify-content:space-between}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;
+  background:#161616;border:1px solid var(--red);padding:10px 14px;display:flex;gap:16px;align-items:center;font-size:13px;
+  max-width:92vw;letter-spacing:.04em}
+.toast[hidden]{display:none}
+.toast button{background:none;border:none;color:var(--red-hi);font-size:12px;letter-spacing:.2em;text-transform:uppercase;padding:0}
+</style>
+</head>
+<body>
+<div id="app">
+  <main>
+    <!-- RANDOM -->
+    <section class="view" id="view-random">
+      <div class="stage" id="stage">
+        <div class="card wcard" id="wcard"></div>
+      </div>
+      <div class="row-back">
+        <button class="btn chamfer ghost" id="backBtn">&lsaquo; Back</button>
+        <button class="btn chamfer" id="newBtn">New Workout</button>
+      </div>
+      <button class="btn chamfer ghost" id="logRandomBtn">Log Completion</button>
+      <div class="hint" id="hint"></div>
+    </section>
+
+    <!-- ALL -->
+    <section class="view" id="view-all" hidden>
+      <div class="rule" style="margin-top:4px">All Workouts</div>
+      <div class="seg" id="allSeg"><button data-f="all">All</button><button data-f="fav">Favorites</button></div>
+      <div class="card wlist" id="wlist"></div>
+      <div class="note" id="allNote"></div>
+    </section>
+
+    <!-- ADD -->
+    <section class="view" id="view-add" hidden>
+      <div class="rule" style="margin-top:4px">Add Workout</div>
+      <div class="card">
+        <textarea class="textarea" id="addText" placeholder="500m Row&#10;Rest 2 min&#10;×5"></textarea>
+        <button class="btn chamfer" id="addBtn" disabled>Save Workout</button>
+        <div class="note">One step per line. Lines that start with "Rest" show smaller, lines like "×5", "Repeat" or "3 Rounds" show in red, and lines that start with "Note:" show in italics.</div>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section class="view" id="view-history" hidden>
+      <div class="rule" style="margin-top:4px">History</div>
+      <div class="grid2" id="histTiles"></div>
+      <div class="card" id="histList"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings" hidden>
+      <div class="rule" style="margin-top:4px">Data</div>
+      <div class="card">
+        <button class="btn chamfer small ghost" id="exportBtn">Export Backup (JSON)</button>
+        <button class="btn chamfer small ghost" id="importBtn">Import Backup</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <div class="note">Data is stored on this device only. Export a backup periodically.<br>Dates are Eastern time.</div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabbar">
+  <div class="tabbar-inner">
+    <button class="tab on" data-view="random"><svg viewBox="0 0 24 24"><path d="M12 2l9 10-9 10-9-10z"/><path d="M12 7l4.5 5L12 17l-4.5-5z"/></svg>Random</button>
+    <button class="tab" data-view="all"><svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h1M3 12h1M3 18h1"/></svg>All</button>
+    <button class="tab" data-view="add"><svg viewBox="0 0 24 24"><path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8v8M8 12h8"/></svg>Add</button>
+    <button class="tab" data-view="history"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>History</button>
+    <button class="tab" data-view="settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</button>
+  </div>
+</nav>
+
+<div class="modal" id="modal" hidden><div class="card modal-card" id="modalCard"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Dates (Eastern) ---------- */
+const TZ = 'America/New_York';
+const STORE = 'rowingConditioning.v1';
+const keyFmt = new Intl.DateTimeFormat('en-US', {timeZone:TZ, year:'numeric', month:'2-digit', day:'2-digit'});
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function dayKey(ts){
+  const p = {};
+  for (const x of keyFmt.formatToParts(new Date(ts))) p[x.type] = x.value;
+  return `${p.year}-${p.month}-${p.day}`;
+}
+const todayKey = () => dayKey(Date.now());
+function k2d(k){ const [y,m,d] = k.split('-').map(Number); return new Date(Date.UTC(y, m-1, d)); }
+const d2k = d => d.toISOString().slice(0,10);
+function addDays(k, n){ const d = k2d(k); d.setUTCDate(d.getUTCDate() + n); return d2k(d); }
+const dow = k => k2d(k).getUTCDay();
+const mondayOf = k => addDays(k, -((dow(k) + 6) % 7));
+function fmtShort(k){ const [y,m,d] = k.split('-').map(Number); return `${MON[m-1]} ${d}, ${y}`; }
+function fmtDow(k){ const [,m,d] = k.split('-').map(Number); return `${DOW[dow(k)]}<br>${MON[m-1]} ${d}`; }
+const fmtNum = n => Number(n).toLocaleString('en-US');
+const isKey = s => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+
+/* ---------- Results ---------- */
+function parseTime(s){
+  s = String(s || '').trim(); if (!s) return null;
+  let m = s.match(/^(\d{1,2}):([0-5]\d):([0-5]\d)(?:\.(\d))?$/);
+  if (m) return +m[1] * 3600 + +m[2] * 60 + +m[3] + (m[4] ? +m[4] / 10 : 0);
+  m = s.match(/^(\d{1,3}):([0-5]\d)(?:\.(\d))?$/);
+  if (m) return +m[1] * 60 + +m[2] + (m[3] ? +m[3] / 10 : 0);
+  return NaN;
+}
+function fmtTime(sec){
+  const tenths = Math.round(sec * 10) % 10, whole = Math.floor(Math.round(sec * 10) / 10);
+  const h = Math.floor(whole / 3600), m = Math.floor((whole % 3600) / 60), s = whole % 60;
+  const ss = String(s).padStart(2, '0') + (tenths ? '.' + tenths : '');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+}
+function resultText(l){
+  const parts = [];
+  if (l.time != null) parts.push(fmtTime(l.time));
+  if (l.cal != null) parts.push(`${fmtNum(l.cal)} cal`);
+  if (l.m != null) parts.push(`${fmtNum(l.m)} m`);
+  return parts.join(' · ');
+}
+
+/* ---------- Seed ---------- */
+const SEED = [
+`1000m Row
+Rest ½ of time taken
+750m Row
+Rest ½ of time taken
+500m Row
+Rest ½ of time taken
+750m Row
+Rest ½ of time taken
+1000m Row`,
+`2000m Row
+Rest 5 min
+Repeat`,
+`250m Row
+Rest 50 sec
+×10`,
+`150m Row
+Rest 30 sec
+×15`,
+`500m Row
+Rest 2 min
+×5`,
+`8 min Row
+40 sec work / 20 sec rest
+Rest 4 min
+Repeat
+Note: try to hold the same # of calories throughout`,
+`250m Row, Rest 30 sec
+500m Row, Rest 60 sec
+750m Row, Rest 90 sec
+1000m Row, Rest 120 sec
+750m Row, Rest 90 sec
+500m Row, Rest 60 sec
+250m Row`,
+`4 min Tabata Row
+Rest 4 min
+Repeat`,
+`4 min Row
+40 sec work / 20 sec rest
+Rest 4 min
+Repeat`,
+`1500m Row
+Rest 4 min
+Repeat`,
+`3 Rounds
+Within 5 min: 500m Row, 300m Run`,
+`300m Row
+Rest 60 sec
+×10`,
+`2000m Row
+Rest 4 min
+1000m Row`,
+`750m Row
+Rest 2 min
+×4`
+];
+function seedData(){
+  return {
+    version:1,
+    workouts: SEED.map((text, i) => ({id:'w' + String(i + 1).padStart(2, '0'), num:i + 1, text, fav:false})),
+    nextNum: SEED.length + 1,
+    logs: [],
+    bag: []
+  };
+}
+
+/* ---------- Data ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const optNum = v => (v == null ? null : (typeof v === 'number' && isFinite(v) && v >= 0 ? v : undefined));
+function normalize(d){
+  if (!d || !Array.isArray(d.workouts) || !Array.isArray(d.logs)) return null;
+  const workouts = [], ids = new Set(), nums = new Set();
+  for (const w of d.workouts){
+    if (!w || typeof w.id !== 'string' || ids.has(w.id) || typeof w.text !== 'string' || !w.text.trim()) return null;
+    if (!Number.isInteger(w.num) || w.num < 1 || nums.has(w.num)) return null;
+    ids.add(w.id); nums.add(w.num);
+    workouts.push({id:w.id, num:w.num, text:w.text.trim(), fav:!!w.fav});
+  }
+  const logs = [];
+  for (const l of d.logs){
+    if (!l || !ids.has(l.wid) || !isKey(l.date)) return null;
+    const time = optNum(l.time), cal = optNum(l.cal), m = optNum(l.m);
+    if (time === undefined || cal === undefined || m === undefined) return null;
+    logs.push({id: typeof l.id === 'string' ? l.id : uid(), wid:l.wid, date:l.date, time, cal, m,
+               ts: typeof l.ts === 'number' ? l.ts : Date.now()});
+  }
+  const maxNum = workouts.reduce((a, w) => Math.max(a, w.num), 0);
+  const nextNum = Number.isInteger(d.nextNum) && d.nextNum > maxNum ? d.nextNum : maxNum + 1;
+  const bag = Array.isArray(d.bag) ? d.bag.filter(id => ids.has(id)) : [];
+  return {version:1, workouts, nextNum, logs, bag};
+}
+function load(){
+  try { const raw = localStorage.getItem(STORE); if (raw){ const d = normalize(JSON.parse(raw)); if (d) return d; } } catch(e) {}
+  return seedData();
+}
+function save(){
+  try { localStorage.setItem(STORE, JSON.stringify(data)); }
+  catch(e) { toast('Could not save on this device'); }
+}
+let data = load();
+const byId = id => data.workouts.find(w => w.id === id);
+const logsFor = id => data.logs.filter(l => l.wid === id);
+
+function statsFor(id){
+  const logs = logsFor(id);
+  let last = null;
+  for (const l of logs) if (!last || l.date > last) last = l.date;
+  // Best: fastest time if any time logged, else most meters, else most calories
+  let best = null;
+  const timed = logs.filter(l => l.time != null);
+  if (timed.length) best = {label:'Best Time', val:fmtTime(Math.min(...timed.map(l => l.time)))};
+  else {
+    const met = logs.filter(l => l.m != null), cal = logs.filter(l => l.cal != null);
+    if (met.length) best = {label:'Best Meters', val:fmtNum(Math.max(...met.map(l => l.m)))};
+    else if (cal.length) best = {label:'Best Calories', val:fmtNum(Math.max(...cal.map(l => l.cal)))};
+  }
+  return {count:logs.length, last, best};
+}
+
+/* ---------- Random draw: no repeats until every workout has come up ---------- */
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function draw(avoid){
+  const ids = data.workouts.map(w => w.id);
+  if (!ids.length) return null;
+  data.bag = data.bag.filter(id => ids.includes(id));
+  if (!data.bag.length){
+    data.bag = shuffle(ids.slice());
+    if (data.bag.length > 1 && data.bag[0] === avoid) data.bag.push(data.bag.shift());
+  }
+  const id = data.bag.shift();
+  save();
+  return id;
+}
+
+/* ---------- UI helpers ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let toastTimer = null;
+function toast(msg, actionLabel, action){
+  const el = $('toast');
+  el.innerHTML = '';
+  const span = document.createElement('span'); span.textContent = msg; el.appendChild(span);
+  if (actionLabel){
+    const b = document.createElement('button'); b.textContent = actionLabel;
+    b.onclick = () => { el.hidden = true; clearTimeout(toastTimer); action(); };
+    el.appendChild(b);
+  }
+  el.hidden = false; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, actionLabel ? 6000 : 2200);
+}
+function openModal(html, bind){ const c = $('modalCard'); c.innerHTML = html; c.scrollTop = 0; $('modal').hidden = false; bind && bind(c); }
+function closeModal(){ $('modal').hidden = true; $('modalCard').innerHTML = ''; }
+$('modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+
+const STAR = `<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`;
+const starBtn = w => `<button class="star${w.fav ? ' on' : ''}" data-star="${w.id}" aria-label="${w.fav ? 'Remove from' : 'Add to'} favorites">${STAR}</button>`;
+
+function lineClass(t){
+  if (/^rest\b/i.test(t)) return 'ln-rest';
+  if (/^note:/i.test(t)) return 'ln-note';
+  if (/^(?:[×x]\s*\d+|repeat\b|\d+\s+rounds?\b)/i.test(t)) return 'ln-rep';
+  return 'ln-work';
+}
+function bodyHTML(text){
+  return text.split('\n').map(s => s.trim()).filter(Boolean).map(t => {
+    const cls = lineClass(t);
+    const m = cls === 'ln-work' && t.match(/^(.*?),\s*(rest\b.*)$/i);
+    if (m) return `<div class="ln-work">${esc(m[1])}<span class="ln-inline-rest">${esc(m[2])}</span></div>`;
+    return `<div class="${cls}">${esc(t)}</div>`;
+  }).join('');
+}
+const summary = text => text.split('\n').map(s => s.trim()).filter(Boolean).join(' · ');
+function metaHTML(id, cls){
+  const s = statsFor(id);
+  const cell = (label, val) => `<div><div class="m-label">${label}</div><div class="m-val">${val}</div></div>`;
+  return `<div class="${cls}">` +
+    cell('Last Done', s.last ? fmtShort(s.last).replace(/, \d{4}$/, '') : '—') +
+    cell('Completed', s.count ? `${s.count}×` : '0') +
+    cell(s.best ? s.best.label : 'Best', s.best ? s.best.val : '—') + `</div>`;
+}
+
+/* ---------- Random view ---------- */
+let hist = [], pos = -1;
+const currentId = () => (pos >= 0 ? hist[pos] : null);
+const FAN = (() => {
+  let l = '';
+  for (let i = -4; i <= 4; i++){ const a = i * 0.28; l += `<line x1="60" y1="18" x2="${60 + Math.sin(a) * 58}" y2="${18 - Math.cos(a) * 16}"/>`; }
+  return `<svg class="wc-fan" viewBox="0 0 120 18" aria-hidden="true">${l}</svg>`;
+})();
+function renderRandom(){
+  hist = hist.filter(id => byId(id));
+  if (pos >= hist.length) pos = hist.length - 1;
+  if (pos < 0 && data.workouts.length){ hist = [draw(null)]; pos = 0; }
+  const w = byId(currentId());
+  if (!w){
+    $('wcard').innerHTML = `<div class="wc-body"><div class="empty-note">No workouts yet. Add one on the Add tab.</div></div>`;
+    $('backBtn').disabled = true; $('newBtn').disabled = true; $('logRandomBtn').disabled = true; $('hint').textContent = '';
+    return;
+  }
+  $('wcard').innerHTML =
+    `<div class="wc-head"><div class="wc-num">Workout ${w.num}</div>${starBtn(w)}</div>${FAN}` +
+    `<div class="wc-body">${bodyHTML(w.text)}</div>` + metaHTML(w.id, 'wc-meta');
+  $('backBtn').disabled = pos <= 0;
+  $('newBtn').disabled = data.workouts.length < 2;
+  $('logRandomBtn').disabled = false;
+  const left = data.bag.filter(id => byId(id)).length;
+  $('hint').textContent = data.workouts.length < 2 ? '' :
+    `Swipe right for new · left for back · ${left ? left + ' unseen this cycle' : 'cycle complete'}`;
+}
+function goNext(){
+  if (data.workouts.length < 2) return false;
+  if (pos < hist.length - 1) pos++;
+  else { hist.push(draw(currentId())); pos = hist.length - 1; }
+  return true;
+}
+function goNew(){
+  if (data.workouts.length < 2) return false;
+  hist = hist.slice(0, pos + 1);
+  hist.push(draw(currentId())); pos = hist.length - 1;
+  return true;
+}
+function goBack(){ if (pos <= 0) return false; pos--; return true; }
+
+const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+let animating = false;
+function flip(dir, step){
+  // dir: +1 card leaves to the right, -1 to the left
+  if (animating) return;
+  const card = $('wcard');
+  if (reduceMotion && reduceMotion.matches || !card.animate){ if (step()) renderRandom(); card.style.transform = ''; return; }
+  const from = card.style.transform || 'translateX(0)';
+  if (!step()){
+    card.animate([{transform:from}, {transform:'translateX(0)'}], {duration:180, easing:'ease-out'});
+    card.style.transform = ''; return;
+  }
+  animating = true;
+  const out = card.animate([{transform:from, opacity:1}, {transform:`translateX(${dir * 115}%) rotate(${dir * 6}deg)`, opacity:0}],
+                           {duration:220, easing:'ease-in'});
+  out.onfinish = () => {
+    renderRandom();
+    card.style.transform = '';
+    const inn = card.animate([{transform:`translateX(${-dir * 40}%)`, opacity:0}, {transform:'translateX(0)', opacity:1}],
+                             {duration:240, easing:'ease-out'});
+    inn.onfinish = () => { animating = false; };
+  };
+}
+$('newBtn').onclick = () => flip(1, goNew);
+$('backBtn').onclick = () => flip(-1, goBack);
+$('logRandomBtn').onclick = () => { const id = currentId(); if (id) openLog(id); };
+
+/* ---------- Star (anywhere) ---------- */
+document.addEventListener('click', e => {
+  const s = e.target.closest('[data-star]'); if (!s) return;
+  e.stopPropagation();
+  const w = byId(s.dataset.star); if (!w) return;
+  w.fav = !w.fav; save();
+  document.querySelectorAll(`[data-star="${w.id}"]`).forEach(b => { b.classList.toggle('on', w.fav); });
+  if (view === 'all' && allFilter === 'fav') renderAll();
+}, true);
+
+/* ---------- All view (with drag-to-reorder) ---------- */
+let allFilter = 'all';
+const HANDLE = `<svg viewBox="0 0 16 16"><path d="M2 4h12M2 8h12M2 12h12"/></svg>`;
+function renderAll(){
+  document.querySelectorAll('#allSeg button').forEach(b => b.classList.toggle('on', b.dataset.f === allFilter));
+  const list = allFilter === 'fav' ? data.workouts.filter(w => w.fav) : data.workouts;
+  if (!list.length){
+    $('wlist').innerHTML = `<div class="empty-note">${allFilter === 'fav' ? 'No favorites yet. Tap the star on a workout.' : 'No workouts yet.'}</div>`;
+  } else {
+    $('wlist').innerHTML = list.map(w => {
+      const s = statsFor(w.id);
+      const meta = s.count ? `Last ${fmtShort(s.last)} · ${s.count}× done${s.best ? ' · ' + s.best.val : ''}` : 'Not done yet';
+      return `<div class="wrow" data-id="${w.id}">` +
+        (allFilter === 'all' ? `<div class="handle" aria-label="Drag to reorder">${HANDLE}</div>` : '') +
+        `<button class="wrow-main" data-open="${w.id}"><div class="wrow-num">Workout ${w.num}</div>` +
+        `<div class="wrow-sum">${esc(summary(w.text))}</div><div class="wrow-meta">${meta}</div></button>` +
+        starBtn(w) + `</div>`;
+    }).join('');
+  }
+  $('allNote').textContent = `${data.workouts.length} workouts${allFilter === 'all' && data.workouts.length > 1 ? ' · Drag the handles to reorder' : ''}`;
+}
+$('allSeg').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (!b) return; allFilter = b.dataset.f; renderAll(); });
+$('wlist').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b && !dragMoved) openDetail(b.dataset.open); });
+
+let drag = null, dragMoved = false;
+$('wlist').addEventListener('pointerdown', e => {
+  const h = e.target.closest('.handle'); if (!h) return;
+  e.preventDefault();
+  const row = h.closest('.wrow');
+  try { h.setPointerCapture(e.pointerId); } catch(err) {}
+  drag = {row, startY:e.clientY + window.scrollY, lastY:e.clientY, raf:0};
+  dragMoved = false;
+  row.classList.add('dragging');
+  const loop = () => {
+    if (!drag) return;
+    const y = drag.lastY, edge = 90, bottomEdge = window.innerHeight - 90 - 70;
+    if (y < edge) window.scrollBy(0, -Math.ceil((edge - y) / 8));
+    else if (y > bottomEdge) window.scrollBy(0, Math.ceil((y - bottomEdge) / 8));
+    dragUpdate();
+    drag.raf = requestAnimationFrame(loop);
+  };
+  drag.raf = requestAnimationFrame(loop);
+});
+function dragUpdate(){
+  const row = drag.row, y = drag.lastY + window.scrollY;
+  let dy = y - drag.startY;
+  const next = row.nextElementSibling, prev = row.previousElementSibling;
+  if (next && dy > next.offsetHeight / 2){
+    row.parentNode.insertBefore(next, row); drag.startY += next.offsetHeight; dragMoved = true;
+  } else if (prev && dy < -prev.offsetHeight / 2){
+    row.parentNode.insertBefore(row, prev); drag.startY -= prev.offsetHeight; dragMoved = true;
+  }
+  dy = y - drag.startY;
+  row.style.transform = `translateY(${dy}px)`;
+}
+$('wlist').addEventListener('pointermove', e => { if (!drag) return; drag.lastY = e.clientY; dragUpdate(); });
+function endDrag(){
+  if (!drag) return;
+  cancelAnimationFrame(drag.raf);
+  drag.row.classList.remove('dragging'); drag.row.style.transform = '';
+  const order = [...$('wlist').querySelectorAll('.wrow')].map(r => r.dataset.id);
+  drag = null;
+  const changed = order.join() !== data.workouts.map(w => w.id).join();
+  if (changed){ data.workouts = order.map(byId); save(); }
+  renderAll();
+  setTimeout(() => { dragMoved = false; }, 50);
+}
+$('wlist').addEventListener('pointerup', endDrag);
+$('wlist').addEventListener('pointercancel', endDrag);
+
+/* ---------- Detail, edit, delete ---------- */
+function openDetail(id){
+  const w = byId(id); if (!w) return;
+  const logs = logsFor(id).sort((a, b) => b.date < a.date ? -1 : b.date > a.date ? 1 : b.ts - a.ts);
+  const hist = logs.length ? logs.map(l =>
+      `<button class="hrow" data-log="${l.id}"><span class="h-date">${fmtDow(l.date)}</span>` +
+      `<span class="h-main"><span class="h-res${resultText(l) ? '' : ' none'}">${resultText(l) || 'No result entered'}</span></span></button>`).join('')
+    : `<div class="empty-note">Not done yet.</div>`;
+  openModal(
+    `<div class="modal-head"><div class="modal-title" style="color:var(--red)">Workout ${w.num}</div>${starBtn(w)}</div>` +
+    `<div class="d-body">${bodyHTML(w.text)}</div>` + metaHTML(w.id, 'd-stats') +
+    `<button class="btn chamfer small" id="dLog">Log Completion</button>` +
+    `<div class="row2"><button class="btn chamfer small ghost" id="dEdit">Edit</button><button class="btn chamfer small ghost" id="dDel">Delete</button></div>` +
+    `<div class="rule">Completions</div>${hist}` +
+    `<button class="btn chamfer small ghost" id="dClose">Close</button>`,
+    c => {
+      c.querySelector('#dLog').onclick = () => openLog(id);
+      c.querySelector('#dEdit').onclick = () => openEditWorkout(id);
+      c.querySelector('#dDel').onclick = () => confirmDelete(id);
+      c.querySelector('#dClose').onclick = closeModal;
+      c.querySelectorAll('[data-log]').forEach(b => b.onclick = () => openLog(id, b.dataset.log));
+    });
+}
+function openEditWorkout(id){
+  const w = byId(id); if (!w) return;
+  openModal(
+    `<div class="modal-title">Edit Workout ${w.num}</div><div class="modal-sub">One step per line.</div>` +
+    `<textarea class="textarea" id="eText">${esc(w.text)}</textarea>` +
+    `<div class="row2"><button class="btn chamfer small ghost" id="eCancel">Cancel</button><button class="btn chamfer small" id="eSave">Save</button></div>`,
+    c => {
+      c.querySelector('#eCancel').onclick = () => openDetail(id);
+      c.querySelector('#eSave').onclick = () => {
+        const t = cleanText(c.querySelector('#eText').value);
+        if (!t){ toast('Workout text can’t be empty'); return; }
+        w.text = t; save(); refresh(); openDetail(id); toast('Workout updated');
+      };
+    });
+}
+function confirmDelete(id){
+  const w = byId(id); if (!w) return;
+  const n = logsFor(id).length;
+  openModal(
+    `<div class="modal-title">Delete Workout ${w.num}?</div>` +
+    `<div class="modal-sub">${n ? `This also deletes its ${n} logged completion${n === 1 ? '' : 's'}. ` : ''}Its number won’t be reused.</div>` +
+    `<div class="row2"><button class="btn chamfer small ghost" id="xNo">Cancel</button><button class="btn chamfer small" id="xYes">Delete</button></div>`,
+    c => {
+      c.querySelector('#xNo').onclick = () => openDetail(id);
+      c.querySelector('#xYes').onclick = () => {
+        const i = data.workouts.indexOf(w), removedLogs = logsFor(id);
+        data.workouts.splice(i, 1);
+        data.logs = data.logs.filter(l => l.wid !== id);
+        save(); closeModal(); refresh();
+        toast(`Deleted Workout ${w.num}`, 'Undo', () => {
+          data.workouts.splice(Math.min(i, data.workouts.length), 0, w);
+          data.logs.push(...removedLogs); save(); refresh();
+        });
+      };
+    });
+}
+
+/* ---------- Log a completion ---------- */
+function openLog(wid, logId){
+  const w = byId(wid); if (!w) return;
+  const l = logId ? data.logs.find(x => x.id === logId) : null;
+  const t = todayKey();
+  openModal(
+    `<div class="modal-title">${l ? 'Edit Completion' : 'Log Completion'}</div>` +
+    `<div class="modal-sub">Workout ${w.num} · ${esc(summary(w.text))}</div>` +
+    `<div class="field"><label for="lDate">Date</label><input id="lDate" type="date" max="${t}" value="${l ? l.date : t}"></div>` +
+    `<div class="field"><label for="lTime">Total Time</label><input id="lTime" type="text" inputmode="decimal" placeholder="m:ss" autocomplete="off" value="${l && l.time != null ? fmtTime(l.time) : ''}"></div>` +
+    `<div class="field"><label for="lCal">Calories</label><input id="lCal" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="—" autocomplete="off" value="${l && l.cal != null ? l.cal : ''}"></div>` +
+    `<div class="field"><label for="lM">Meters</label><input id="lM" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="—" autocomplete="off" value="${l && l.m != null ? l.m : ''}"></div>` +
+    `<div class="note" style="margin-top:6px">All results are optional. Time as m:ss, m:ss.t or h:mm:ss.</div>` +
+    `<div class="row2"><button class="btn chamfer small ghost" id="lCancel">Cancel</button><button class="btn chamfer small" id="lSave">Save</button></div>` +
+    (l ? `<button class="btn chamfer small ghost" id="lDel">Delete Completion</button>` : ''),
+    c => {
+      const tm = c.querySelector('#lTime');
+      tm.addEventListener('input', () => { tm.value = tm.value.replace(/[^\d:.]/g, ''); });
+      ['#lCal', '#lM'].forEach(s => { const inp = c.querySelector(s); inp.addEventListener('input', () => { inp.value = inp.value.replace(/\D/g, '').slice(0, 6); }); });
+      c.querySelector('#lCancel').onclick = closeModal;
+      if (l) c.querySelector('#lDel').onclick = () => {
+        const i = data.logs.indexOf(l); data.logs.splice(i, 1); save(); closeModal(); refresh();
+        toast('Completion deleted', 'Undo', () => { data.logs.push(l); save(); refresh(); });
+      };
+      c.querySelector('#lSave').onclick = () => {
+        const date = c.querySelector('#lDate').value;
+        if (!isKey(date) || date > t){ toast('Pick a date up to today'); return; }
+        const time = parseTime(tm.value);
+        if (Number.isNaN(time)){ toast('Time should look like 7:32 or 7:32.4'); tm.focus(); return; }
+        const num = s => { const v = c.querySelector(s).value; return v === '' ? null : parseInt(v, 10); };
+        const entry = {wid, date, time, cal:num('#lCal'), m:num('#lM')};
+        if (l) Object.assign(l, entry);
+        else data.logs.push({id:uid(), ts:Date.now(), ...entry});
+        save(); closeModal(); refresh();
+        toast(l ? 'Completion updated' : `Logged Workout ${w.num}`);
+      };
+    });
+}
+
+/* ---------- Add ---------- */
+const cleanText = s => s.replace(/\r/g, '').split('\n').map(x => x.trim()).filter(Boolean).join('\n');
+$('addText').addEventListener('input', () => { $('addBtn').disabled = !cleanText($('addText').value); });
+$('addBtn').onclick = () => {
+  const t = cleanText($('addText').value); if (!t) return;
+  const w = {id:uid(), num:data.nextNum++, text:t, fav:false};
+  data.workouts.push(w);
+  data.bag.splice(Math.floor(Math.random() * (data.bag.length + 1)), 0, w.id);   // joins the current random cycle
+  save(); $('addText').value = ''; $('addBtn').disabled = true; $('addText').blur(); refresh();
+  toast(`Added Workout ${w.num}`, 'View', () => openDetail(w.id));
+};
+
+/* ---------- History ---------- */
+function renderHistory(){
+  const t = todayKey(), mon = mondayOf(t), ym = t.slice(0, 7);
+  const wk = data.logs.filter(l => l.date >= mon && l.date <= t).length;
+  const mo = data.logs.filter(l => l.date.slice(0, 7) === ym).length;
+  const tile = (label, val, sub) => `<div class="tile"><div class="tile-label">${label}</div><div class="tile-val">${val}</div><div class="tile-sub">${sub}</div></div>`;
+  $('histTiles').innerHTML =
+    tile('This Week', wk, 'Mon–Sun') + tile('This Month', mo, MON[+ym.slice(5) - 1]) +
+    tile('All Time', data.logs.length, 'Completions') +
+    tile('Variety', new Set(data.logs.map(l => l.wid)).size, `of ${data.workouts.length} workouts done`);
+  const logs = data.logs.slice().sort((a, b) => b.date < a.date ? -1 : b.date > a.date ? 1 : b.ts - a.ts);
+  $('histList').innerHTML = logs.length ? logs.map(l => {
+    const w = byId(l.wid), r = resultText(l);
+    return `<button class="hrow" data-hlog="${l.id}"><span class="h-date">${fmtDow(l.date)}</span><span class="h-main">` +
+      `<span class="wrow-num">Workout ${w.num}</span><span class="wrow-sum">${esc(summary(w.text))}</span>` +
+      `<span class="h-res${r ? '' : ' none'}">${r || 'No result entered'}</span></span></button>`;
+  }).join('') : `<div class="empty-note">No completions logged yet.</div>`;
+}
+$('histList').addEventListener('click', e => {
+  const b = e.target.closest('[data-hlog]'); if (!b) return;
+  const l = data.logs.find(x => x.id === b.dataset.hlog); if (l) openLog(l.wid, l.id);
+});
+
+/* ---------- Settings ---------- */
+$('exportBtn').onclick = async () => {
+  const name = `rowing-${todayKey()}.json`;
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  try {
+    const file = new File([blob], name, {type:'application/json'});
+    if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Rowing Conditioning backup'}); return; }
+  } catch(e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+};
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  let incoming = null;
+  try { incoming = normalize(JSON.parse(await f.text())); } catch(err) {}
+  if (!incoming){ toast('That file is not a valid backup'); return; }
+  openModal(
+    `<div class="modal-title">Replace Data?</div>` +
+    `<div class="modal-sub">This replaces the ${data.workouts.length} workouts and ${data.logs.length} completions on this device with the ${incoming.workouts.length} workouts and ${incoming.logs.length} completions in the backup.</div>` +
+    `<div class="row2"><button class="btn chamfer small ghost" id="impNo">Cancel</button><button class="btn chamfer small" id="impYes">Replace</button></div>`,
+    c => {
+      c.querySelector('#impNo').onclick = closeModal;
+      c.querySelector('#impYes').onclick = () => { data = incoming; hist = []; pos = -1; save(); closeModal(); refresh(); toast('Backup imported'); };
+    });
+});
+
+/* ---------- Tabs ---------- */
+let view = 'random';
+function showView(v, dir){
+  view = v;
+  document.querySelectorAll('.view').forEach(s => { s.hidden = s.id !== 'view-' + v; });
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.view === v));
+  refresh();
+  window.scrollTo(0, 0);
+  if (dir && !(reduceMotion && reduceMotion.matches)){
+    const el = $('view-' + v);
+    if (el.animate) el.animate([{transform:`translateX(${dir * 28}px)`}, {transform:'translateX(0)'}], {duration:200, easing:'ease-out'});
+  }
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => showView(t.dataset.view)));
+function refresh(){
+  if (view === 'random') renderRandom();
+  if (view === 'all') renderAll();
+  if (view === 'history') renderHistory();
+}
+
+/* ---------- Swipes: workouts on the Random tab, tabs elsewhere ---------- */
+const TAB_ORDER = [...document.querySelectorAll('.tab')].map(t => t.dataset.view);
+const SWIPE = {minX:60, ratio:1.5, maxMs:700, edge:24};
+const FIELD_SEL = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+let sw = null;
+function swipeBlocked(target){
+  if (!$('modal').hidden || drag) return true;
+  const a = document.activeElement;
+  if (a && a !== document.body && a.matches && a.matches(FIELD_SEL)) return true;
+  if (target && target.closest && target.closest('.tabbar, .handle, ' + FIELD_SEL)) return true;
+  return false;
+}
+document.addEventListener('touchstart', e => {
+  sw = null;
+  if (e.touches.length !== 1 || animating) return;
+  const t = e.touches[0];
+  if (t.clientX < SWIPE.edge || t.clientX > window.innerWidth - SWIPE.edge) return;
+  if (swipeBlocked(e.target)) return;
+  sw = {x:t.clientX, y:t.clientY, time:Date.now(), card: view === 'random' && !!e.target.closest('#view-random'), dragging:false};
+}, {passive:true});
+document.addEventListener('touchmove', e => {
+  if (!sw || !sw.card || e.touches.length !== 1) return;
+  const t = e.touches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+  if (!sw.dragging && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) sw.dragging = true;
+  if (sw.dragging) $('wcard').style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`;
+}, {passive:true});
+document.addEventListener('touchcancel', () => { if (sw && sw.dragging) $('wcard').style.transform = ''; sw = null; }, {passive:true});
+document.addEventListener('touchend', e => {
+  const s = sw; sw = null;
+  if (!s || e.touches.length) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - s.x, dy = t.clientY - s.y, dt = Date.now() - s.time;
+  if (s.card){
+    if (!s.dragging) return;
+    const ok = Math.abs(dx) >= 70 || (Math.abs(dx) >= SWIPE.minX && dt < SWIPE.maxMs);
+    if (!ok){ flip(1, () => false); return; }
+    if (dx > 0) flip(1, goNext); else flip(-1, goBack);
+    return;
+  }
+  if (Math.abs(dx) < SWIPE.minX || Math.abs(dx) < SWIPE.ratio * Math.abs(dy) || dt >= SWIPE.maxMs) return;
+  if (swipeBlocked(null)) return;
+  const i = TAB_ORDER.indexOf(view), next = i + (dx < 0 ? 1 : -1);
+  if (i < 0 || next < 0 || next >= TAB_ORDER.length) return;
+  showView(TAB_ORDER[next], dx < 0 ? 1 : -1);
+}, {passive:true});
+
+/* ---------- Start ---------- */
+refresh();
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+})();
+</script>
+</body>
+</html>
